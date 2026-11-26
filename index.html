@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>走班选课助手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234F6DF5'/%3E%3Crect x='6' y='6' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='14' y='6' width='4' height='4' rx='1' fill='white' opacity='.7'/%3E%3Crect x='6' y='14' width='4' height='4' rx='1' fill='white' opacity='.7'/%3E%3Crect x='14' y='14' width='4' height='4' rx='1' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg1:#ECF0F8; --bg2:#F8FAFD;
+  --glass:rgba(255,255,255,.62);
+  --glass-border:rgba(255,255,255,.78);
+  --ink:#1E293B; --ink-2:#64748B; --line:#E2E8F2;
+  --accent:#4F6DF5; --accent-soft:rgba(79,109,245,.12);
+  --shadow:0 10px 30px rgba(31,45,80,.10);
+  --radius:18px;
+  --ok:#10B981; --warn:#F59E0B; --bad:#EF6461;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 60%);
+  min-height:100vh;line-height:1.55;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px 64px}
+
+/* ===== 顶栏 ===== */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:13px;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(79,109,245,.32)}
+.logo svg{width:24px;height:24px}
+h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+.sub{font-size:13px;color:var(--ink-2);margin-top:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:none;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;transition:.18s}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 8px 18px rgba(79,109,245,.3)}
+.btn.primary:hover{background:#3E5BE0}
+.btn.ghost{background:var(--glass);border:1px solid var(--glass-border);color:var(--ink)}
+.btn.ghost:hover{background:rgba(255,255,255,.85)}
+
+/* ===== 面板 ===== */
+.panel{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:18px}
+.panel h3{font-size:15px;font-weight:600;margin-bottom:14px}
+.pref-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font-size:13px;color:var(--ink-2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink)}
+.chk input{width:16px;height:16px;accent-color:var(--accent)}
+.num-row{display:flex;gap:16px;flex-wrap:wrap}
+.num-field{display:flex;flex-direction:column;gap:6px}
+.num-field label{font-size:13px;color:var(--ink-2)}
+.num-field input{width:90px;border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+
+/* ===== 冲突条 ===== */
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:13px 16px;margin-bottom:18px;font-size:14px}
+.alert.bad{background:rgba(239,100,97,.10);border:1px solid rgba(239,100,97,.25);color:var(--bad)}
+.alert.ok{background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.25);color:var(--ok)}
+.alert.hidden{display:none}
+
+/* ===== 课程卡片 ===== */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.course{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;gap:11px}
+.course-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.course-name{font-size:15.5px;font-weight:600}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.tag.subject{background:rgba(15,23,42,.06);color:var(--ink)}
+.meta{font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:5px}
+.slots{display:flex;gap:6px;flex-wrap:wrap}
+.slot{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 9px;color:var(--ink-2)}
+.status{font-size:12px;font-weight:500;padding:4px 11px;border-radius:999px}
+.status.ok{background:rgba(16,185,129,.12);color:var(--ok)}
+.status.conflict{background:rgba(239,100,97,.12);color:var(--bad)}
+.status.prereq{background:rgba(245,158,11,.14);color:var(--warn)}
+.status.full{background:rgba(100,116,139,.14);color:var(--ink-2)}
+.course-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.mini{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.mini.good{background:var(--accent);border-color:var(--accent);color:#fff}
+.mini.ghost2{background:transparent;color:var(--ink-2)}
+.course.picked{border-color:var(--accent);background:rgba(79,109,245,.06)}
+.course.disabled{opacity:.55}
+
+/* ===== 推荐方案 ===== */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plan{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;gap:12px}
+.plan-head{display:flex;justify-content:space-between;align-items:center}
+.plan-name{font-size:15px;font-weight:600}
+.plan-score{font-size:22px;font-weight:700;color:var(--accent)}
+.plan-list{display:flex;flex-direction:column;gap:7px;font-size:13.5px}
+.plan-list li{list-style:none;display:flex;justify-content:space-between;gap:8px}
+.plan-list .pt{color:var(--ink-2);font-size:12px}
+.plan-reasons{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-2)}
+.plan-reasons span::before{content:"· ";color:var(--accent)}
+.plan .btn{margin-top:auto}
+
+/* ===== 周课表 ===== */
+.week{overflow-x:auto}
+.week-grid{display:grid;grid-template-columns:64px repeat(5,1fr);gap:6px;min-width:560px}
+.week-grid .wh{font-size:12px;color:var(--ink-2);text-align:center;padding:6px 0;font-weight:500}
+.week-grid .wl{font-size:11px;color:var(--ink-2);display:flex;align-items:center;justify-content:center}
+.wcell{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:6px;font-size:11.5px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.wcell.lesson{background:var(--accent-soft);border-color:rgba(79,109,245,.25)}
+.wcell .wn{font-weight:500;color:var(--accent);font-size:12px}
+.wcell .wt{color:var(--ink-2);font-size:11px}
+.period-band{font-size:11px;color:var(--ink-2);padding:2px 0}
+
+/* ===== 空态 / toast ===== */
+.empty{text-align:center;padding:40px 20px;color:var(--ink-2);font-size:14px}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden-file{display:none}
+
+@media (max-width:860px){
+  .cards,.plans{grid-template-columns:1fr}
+  .pref-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  input,select{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="4" height="4" rx="1" fill="white"/><rect x="14" y="6" width="4" height="4" rx="1" fill="white" opacity=".7"/><rect x="6" y="14" width="4" height="4" rx="1" fill="white" opacity=".7"/><rect x="14" y="14" width="4" height="4" rx="1" fill="white"/></svg>
+      </div>
+      <div>
+        <h1>走班选课助手</h1>
+        <div class="sub">检测时间冲突，按你的偏好排出可行课表</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="importBtn">导入课程表</button>
+      <button class="btn ghost" id="exportBtn">导出方案</button>
+      <button class="btn primary" id="resetBtn">重置示例</button>
+    </div>
+  </header>
+
+  <!-- 偏好设置 -->
+  <section class="panel">
+    <h3>我的偏好</h3>
+    <div class="pref-grid">
+      <div class="field">
+        <label>偏好科目（选中的课优先推荐）</label>
+        <div class="chips" id="prefSubjects"></div>
+      </div>
+      <div class="field">
+        <label>避开时段</label>
+        <div class="chips" id="prefAvoid">
+          <label class="chk"><input type="checkbox" id="avoidFirst"> 避开第一节</label>
+          <label class="chk"><input type="checkbox" id="avoidEvening"> 避开晚自习</label>
+          <label class="chk"><input type="checkbox" id="avoidFriday"> 避开周五下午</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>偏好老师</label>
+        <div class="chips" id="prefTeachers"></div>
+      </div>
+      <div class="field">
+        <label>负荷上限</label>
+        <div class="num-row">
+          <div class="num-field"><label>每天节次上限</label><input type="number" id="maxPerDay" min="1" max="12" value="8"></div>
+          <div class="num-field"><label>总节次上限</label><input type="number" id="maxTotal" min="1" max="40" value="20"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 冲突提示 -->
+  <div class="alert ok" id="alert"></div>
+
+  <!-- 推荐方案 -->
+  <section class="panel">
+    <h3>推荐方案</h3>
+    <div class="plans" id="plans"></div>
+  </section>
+
+  <!-- 周课表 -->
+  <section class="panel">
+    <h3>当前已选 · 周课表</h3>
+    <div class="week" id="week"></div>
+  </section>
+
+  <!-- 课程清单 -->
+  <section class="panel">
+    <h3>可选课程</h3>
+    <div class="cards" id="cards"></div>
+  </section>
+
+</div>
+
+<input type="file" id="importFile" accept=".csv,text/csv" class="hidden-file">
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 常量 ===== */
+const DAYS = ["周一","周二","周三","周四","周五"];
+const PERIODS = 12; // 上午1-4 下午5-8 晚自习9-12
+const SLOT = (d,p) => d+"-"+p;
+
+/* ===== 模拟课程数据（示例，非真实课表） ===== */
+let sampleCourses = [
+  {id:"c1", name:"语文必修", subject:"语文", teacher:"王老师", type:"必选", base:40, remain:40, prereq:null,
+    slots:[SLOT(0,1),SLOT(0,2),SLOT(2,3),SLOT(2,4)]},
+  {id:"c2", name:"英语必修", subject:"英语", teacher:"李老师", type:"必选", base:40, remain:40, prereq:null,
+    slots:[SLOT(1,1),SLOT(1,2),SLOT(3,3),SLOT(3,4)]},
+  {id:"c3", name:"数学必修 A 班", subject:"数学", teacher:"张老师", type:"必选", base:30, remain:30, prereq:null,
+    slots:[SLOT(0,3),SLOT(0,4),SLOT(4,3),SLOT(4,4)]},
+  {id:"c4", name:"体育与健康", subject:"体育", teacher:"赵老师", type:"必选", base:35, remain:35, prereq:null,
+    slots:[SLOT(4,5),SLOT(4,6)]},
+  {id:"c5", name:"物理选必 A 班", subject:"物理", teacher:"刘老师", type:"任选", base:25, remain:25, prereq:"c3",
+    slots:[SLOT(1,3),SLOT(1,4),SLOT(3,1),SLOT(3,2)]},
+  {id:"c6", name:"物理选必 B 班", subject:"物理", teacher:"刘老师", type:"任选", base:12, remain:12, prereq:"c3",
+    slots:[SLOT(2,1),SLOT(2,2)]},
+  {id:"c7", name:"化学选必 A 班", subject:"化学", teacher:"陈老师", type:"任选", base:20, remain:20, prereq:null,
+    slots:[SLOT(0,5),SLOT(0,6)]},
+  {id:"c8", name:"化学选必 B 班", subject:"化学", teacher:"陈老师", type:"任选", base:8, remain:8, prereq:null,
+    slots:[SLOT(2,5),SLOT(2,6)]},
+  {id:"c9", name:"生物选必", subject:"生物", teacher:"周老师", type:"任选", base:18, remain:18, prereq:null,
+    slots:[SLOT(1,5),SLOT(1,6)]},
+  {id:"c10", name:"历史选必", subject:"历史", teacher:"吴老师", type:"任选", base:22, remain:22, prereq:null,
+    slots:[SLOT(3,5),SLOT(3,6)]},
+  {id:"c11", name:"地理选必", subject:"地理", teacher:"郑老师", type:"任选", base:16, remain:16, prereq:null,
+    slots:[SLOT(0,7),SLOT(0,8)]},
+  {id:"c12", name:"政治选必", subject:"政治", teacher:"孙老师", type:"任选", base:20, remain:20, prereq:null,
+    slots:[SLOT(2,7),SLOT(2,8)]},
+  {id:"c13", name:"数学培优拓展", subject:"数学", teacher:"张老师", type:"任选", base:10, remain:10, prereq:"c3",
+    slots:[SLOT(3,7),SLOT(3,8)]},
+  {id:"c14", name:"英语口语拓展", subject:"英语", teacher:"李老师", type:"任选", base:15, remain:15, prereq:null,
+    slots:[SLOT(4,1),SLOT(4,2)]},
+  {id:"c15", name:"科技创新实践", subject:"综合", teacher:"林老师", type:"任选", base:12, remain:12, prereq:null,
+    slots:[SLOT(4,7),SLOT(4,8)]},
+  {id:"c16", name:"化学竞赛班", subject:"化学", teacher:"陈老师", type:"任选", base:10, remain:0, prereq:null,
+    slots:[SLOT(1,7),SLOT(1,8)]}
+];
+
+/* ===== 状态 ===== */
+let courses = sampleCourses.map(c=>({...c}));
+let selected = new Set(courses.filter(c=>c.type==="必选").map(c=>c.id));
+const SUBJECTS = [...new Set(courses.map(c=>c.subject))];
+const TEACHERS = [...new Set(courses.map(c=>c.teacher))];
+
+const $ = id => document.getElementById(id);
+const byId = id => courses.find(c=>c.id===id);
+
+/* ===== 工具函数 ===== */
+function overlap(a,b){ return a.some(s=>b.includes(s)); }
+function overlapAny(slots, set){ for(const id of set){ if(overlap(slots, byId(id).slots)) return true; } return false; }
+function slotDay(s){ return +s.split("-")[0]; }
+function slotPeriod(s){ return +s.split("-")[1]; }
+function fmtSlots(slots){ return slots.map(s=>DAYS[slotDay(s)]+"·第"+slotPeriod(s)+"节").join("、"); }
+
+function courseState(c){
+  if(c.remain<=0) return "full";
+  for(const id of selected){
+    if(id===c.id) continue;
+    if(overlap(c.slots, byId(id).slots)) return "conflict";
+  }
+  if(c.prereq && !selected.has(c.prereq)) return "prereq";
+  return "ok";
+}
+
+function getPrefs(){
+  return {
+    subjects: [...document.querySelectorAll("#prefSubjects .chip.on")].map(e=>e.dataset.v),
+    teachers: [...document.querySelectorAll("#prefTeachers .chip.on")].map(e=>e.dataset.v),
+    avoid:{
+      first: $("avoidFirst").checked,
+      evening: $("avoidEvening").checked,
+      friday: $("avoidFriday").checked
+    },
+    maxPerDay: +$("maxPerDay").value || 8,
+    maxTotal: +$("maxTotal").value || 20
+  };
+}
+
+function hitAvoid(c, avoid){
+  return c.slots.some(s=>{
+    const p=slotPeriod(s), d=slotDay(s);
+    if(avoid.first && p===1) return true;
+    if(avoid.evening && p>=9) return true;
+    if(avoid.friday && d===4 && p>=5 && p<=8) return true;
+    return false;
+  });
+}
+
+function courseScore(c, prefs){
+  let score=0; const reasons=[];
+  if(prefs.subjects.includes(c.subject)){ score+=3; reasons.push("偏好科目"); }
+  if(prefs.teachers.includes(c.teacher)){ score+=2; reasons.push("偏好老师"); }
+  if(hitAvoid(c,prefs.avoid)){ score-=2; reasons.push("落在避开时段"); }
+  if(c.remain>=c.base/2){ score+=1; reasons.push("名额充裕"); }
+  if(c.type==="必选"){ score+=1; }
+  return {score, reasons};
+}
+
+/* ===== 偏好 chips 渲染 ===== */
+function renderPrefChips(){
+  const pre=getPrefs();
+  const sb=$("prefSubjects"), tb=$("prefTeachers");
+  sb.innerHTML=""; tb.innerHTML="";
+  SUBJECTS.forEach(s=>{
+    const el=document.createElement("button");
+    el.className="chip"+(pre.subjects.includes(s)?" on":""); el.dataset.v=s; el.textContent=s;
+    el.onclick=()=>{el.classList.toggle("on"); renderAll();};
+    sb.appendChild(el);
+  });
+  TEACHERS.forEach(t=>{
+    const el=document.createElement("button");
+    el.className="chip"+(pre.teachers.includes(t)?" on":""); el.dataset.v=t; el.textContent=t;
+    el.onclick=()=>{el.classList.toggle("on"); renderAll();};
+    tb.appendChild(el);
+  });
+}
+
+/* ===== 冲突检测（当前已选内部） ===== */
+function currentConflicts(){
+  const list=[...selected].map(byId); const out=[];
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+    if(overlap(list[i].slots,list[j].slots)) out.push(list[i].name+" 与 "+list[j].name+" 时间冲突");
+  }
+  return out;
+}
+
+/* ===== 课程卡片渲染 ===== */
+const STATE_TEXT={ok:"可选",conflict:"时间冲突",prereq:"先修未满足",full:"名额已满"};
+function renderCards(){
+  const box=$("cards"); box.innerHTML="";
+  courses.forEach(c=>{
+    const st=courseState(c);
+    const picked=selected.has(c.id);
+    const card=document.createElement("div");
+    card.className="course"+(picked?" picked":"")+(st==="full"||st==="conflict"?" disabled":"");
+    const prereqName=c.prereq?byId(c.prereq)?.name:"无";
+    card.innerHTML=`
+      <div class="course-top">
+        <div>
+          <div class="course-name">${c.name}</div>
+          <div class="tags" style="margin-top:7px">
+            <span class="tag subject">${c.subject}</span>
+            <span class="tag">${c.type}</span>
+          </div>
+        </div>
+        <span class="status ${c.type==="必选"?"ok":st}">${c.type==="必选"?"已锁定":STATE_TEXT[st]}</span>
+      </div>
+      <div class="meta">
+        <span>老师：${c.teacher}　剩余名额：${c.remain}/${c.base}</span>
+        <span>先修：${prereqName||"无"}</span>
+        <div class="slots">${c.slots.map(s=>`<span class="slot">${DAYS[slotDay(s)]} 第${slotPeriod(s)}节</span>`).join("")}</div>
+      </div>
+      <div class="course-actions">
+        ${c.type==="必选"
+          ? `<button class="mini ghost2" disabled>已锁定必选</button>`
+          : picked
+            ? `<button class="mini ghost2" data-act="rm">移出</button>`
+            : `<button class="mini good" data-act="add" ${st==="full"||st==="conflict"?"disabled":""}>加入</button>`}
+      </div>`;
+    card.querySelector("[data-act]")?.addEventListener("click",e=>{
+      const act=e.target.dataset.act;
+      if(act==="add"){
+        if(c.prereq && !selected.has(c.prereq)) toast("提示：先修课程尚未选，仍可加入但方案推荐会谨慎处理");
+        selected.add(c.id);
+      }else{ selected.delete(c.id); }
+      renderAll();
+    });
+    box.appendChild(card);
+  });
+}
+
+/* ===== 推荐方案生成 ===== */
+function generatePlans(prefs){
+  const required=courses.filter(c=>c.type==="必选").map(c=>c.id);
+  const base=new Set(required);
+  const feasible=courses.filter(c=>{
+    if(c.type==="必选") return false;
+    if(c.remain<=0) return false;
+    if(c.prereq && !base.has(c.prereq)) return false;
+    if(overlapAny(c.slots,base)) return false;
+    return true;
+  });
+  const requiredSlots=required.reduce((n,id)=>n+byId(id).slots.length,0);
+  const requiredDay=[0,0,0,0,0];
+  required.forEach(id=>byId(id).slots.forEach(s=>requiredDay[slotDay(s)]++));
+  const requiredMaxDay=Math.max(...requiredDay);
+  const variants=[
+    {key:"balanced", name:"均衡满配", onlyPref:false, cap:prefs.maxTotal, perDay:prefs.maxPerDay},
+    {key:"pref", name:"偏好优先", onlyPref:true, cap:prefs.maxTotal, perDay:prefs.maxPerDay},
+    {key:"light", name:"轻负荷", onlyPref:false, cap:requiredSlots+4, perDay:Math.max(prefs.maxPerDay,requiredMaxDay)}
+  ];
+  return variants.map(v=>{
+    const picked=new Set(required);
+    const dayCount=[0,0,0,0,0];
+    let totalSlots=0;
+    required.forEach(id=>{ byId(id).slots.forEach(s=>dayCount[slotDay(s)]++); totalSlots+=byId(id).slots.length; });
+    let pool=feasible.slice();
+    if(v.onlyPref) pool=pool.filter(c=>prefs.subjects.includes(c.subject)||prefs.teachers.includes(c.teacher));
+    pool.sort((a,b)=>courseScore(b,prefs).score-courseScore(a,prefs).score);
+    pool.forEach(c=>{
+      if(totalSlots+c.slots.length>v.cap) return;
+      if(overlapAny(c.slots,picked)) return;
+      // 同一科目只保留一个任选分层班；必选科目的拓展课不互斥
+      const sameSubj=[...picked].map(byId).find(x=>x.subject===c.subject);
+      if(sameSubj && sameSubj.type==="任选") return;
+      const add={}; c.slots.forEach(s=>add[slotDay(s)]=(add[slotDay(s)]||0)+1);
+      let ok=true; for(const d in add){ if(dayCount[d]+add[d]>v.perDay){ok=false;break;} }
+      if(!ok) return;
+      picked.add(c.id);
+      c.slots.forEach(s=>dayCount[slotDay(s)]++);
+      totalSlots+=c.slots.length;
+    });
+    return buildPlan(v.name,picked,prefs,dayCount);
+  });
+}
+
+function buildPlan(name, ids, prefs, dayCount){
+  const list=[...ids].map(byId);
+  let total=0; const reasonSet=new Set();
+  list.forEach(c=>{
+    const sc=courseScore(c,prefs); total+=sc.score;
+    sc.reasons.forEach(r=>reasonSet.add(r));
+  });
+  const dc=dayCount||[0,0,0,0,0];
+  const spread=Math.max(...dc)-Math.min(...dc);
+  if(spread<=2){ total+=2; reasonSet.add("每天负荷较均衡"); }
+  const conflicts=[];
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+    if(overlap(list[i].slots,list[j].slots)) conflicts.push(list[i].name+" × "+list[j].name);
+  }
+  return {name, list, total, dc, reasons:[...reasonSet], conflicts};
+}
+
+function renderPlans(){
+  const prefs=getPrefs();
+  const plans=generatePlans(prefs);
+  const box=$("plans"); box.innerHTML="";
+  plans.forEach(p=>{
+    const el=document.createElement("div");
+    el.className="plan";
+    const conflictHtml=p.conflicts.length
+      ? `<div class="plan-reasons" style="color:var(--bad)">${p.conflicts.map(x=>"<span>"+x+"</span>").join("")}</div>`
+      : `<div class="plan-reasons"><span>全部课程无时间冲突</span></div>`;
+    el.innerHTML=`
+      <div class="plan-head"><div class="plan-name">${p.name}</div><div class="plan-score">${p.total}</div></div>
+      <ul class="plan-list">
+        ${p.list.map(c=>`<li><span>${c.name}</span><span class="pt">${c.subject} · ${c.teacher}</span></li>`).join("")}
+      </ul>
+      <div class="plan-reasons">${p.reasons.map(r=>"<span>"+r+"</span>").join("")}</div>
+      ${conflictHtml}
+      <button class="btn ghost" data-apply="${p.list.map(c=>c.id).join(",")}">采用此方案</button>`;
+    el.querySelector("[data-apply]").onclick=e=>{
+      selected=new Set(e.target.dataset.apply.split(","));
+      toast("已采用该方案"); renderAll();
+    };
+    box.appendChild(el);
+  });
+}
+
+/* ===== 周课表渲染 ===== */
+function renderWeek(){
+  const box=$("week");
+  let html=`<div class="week-grid"><div></div>${DAYS.map(d=>`<div class="wh">${d}</div>`).join("")}`;
+  for(let p=1;p<=PERIODS;p++){
+    const band=p===1?"上午":p===5?"下午":p===9?"晚自习":"";
+    html+=`<div class="wl">${band?band+"·":""}第${p}节</div>`;
+    for(let d=0;d<5;d++){
+      const slot=SLOT(d,p);
+      const c=[...selected].map(byId).find(x=>x.slots.includes(slot));
+      html+=c?`<div class="wcell lesson"><div class="wn">${c.name}</div><div class="wt">${c.teacher}</div></div>`
+            :`<div class="wcell"></div>`;
+    }
+  }
+  html+="</div>";
+  box.innerHTML=html;
+}
+
+/* ===== 冲突提示条 ===== */
+function renderAlert(){
+  const alerts=currentConflicts();
+  const box=$("alert");
+  if(alerts.length){
+    box.className="alert bad";
+    box.innerHTML="⚠ 已选课程存在冲突："+alerts.join("；");
+  }else{
+    box.className="alert ok";
+    box.innerHTML="✓ 已选 "+selected.size+" 门课程，暂无时间冲突。";
+  }
+}
+
+/* ===== 导入 / 导出 / 重置 ===== */
+function downloadBlob(blob,name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportCSV(){
+  const rows=[["课程名称","科目","老师","类型","剩余名额","时段","先修"]];
+  [...selected].map(byId).forEach(c=>{
+    rows.push([c.name,c.subject,c.teacher,c.type,c.remain,c.slots.map(s=>DAYS[slotDay(s)]+slotPeriod(s)).join(";"),c.prereq?byId(c.prereq).name:""]);
+  });
+  const csv="﻿"+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+  downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),"选课方案.csv");
+  toast("已导出当前方案 CSV");
+}
+
+function parseSlot(text){
+  const m=text.match(/周([一二三四五])\s*第?\s*(\d+)/);
+  if(!m) return null;
+  const di="一二三四五".indexOf(m[1]); const pi=+m[2];
+  if(di<0||pi<1||pi>12) return null;
+  return SLOT(di,pi);
+}
+
+function importCSV(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const lines=reader.result.split(/\r?\n/).filter(l=>l.trim());
+      const rows=lines.slice(1).map(l=>l.split(",").map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"')));
+      const newCourses=rows.map((r,i)=>{
+        const [name,subject,teacher,type,remain,slotText,prereqName]=r;
+        if(!name) return null;
+        const slots=String(slotText||"").split(";").map(parseSlot).filter(Boolean);
+        return {id:"u"+i, name:name.trim(), subject:(subject||"其他").trim(), teacher:(teacher||"未分配").trim(),
+          type:type==="必选"?"必选":"任选", base:+remain||0, remain:+remain||0, prereq:null, slots};
+      }).filter(Boolean);
+      if(!newCourses.length) throw new Error("empty");
+      // 先修按名称匹配
+      const nameMap=Object.fromEntries(newCourses.map(c=>[c.name,c.id]));
+      rows.forEach((r,i)=>{ const c=newCourses[i]; if(!c) return; const pn=(r[6]||"").trim(); if(pn&&nameMap[pn]) c.prereq=nameMap[pn]; });
+      courses=newCourses;
+      selected=new Set(courses.filter(c=>c.type==="必选").map(c=>c.id));
+      renderAll();
+      toast("已导入 "+courses.length+" 门课程");
+    }catch(err){ toast("CSV 格式不正确，未导入"); }
+  };
+  reader.readAsText(file);
+}
+
+function resetSample(){
+  courses=sampleCourses.map(c=>({...c}));
+  selected=new Set(courses.filter(c=>c.type==="必选").map(c=>c.id));
+  renderAll(); toast("已重置为示例课程");
+}
+
+/* ===== 事件绑定 ===== */
+$("exportBtn").onclick=exportCSV;
+$("resetBtn").onclick=resetSample;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").addEventListener("change",e=>{ const f=e.target.files[0]; if(f) importCSV(f); e.target.value=""; });
+["avoidFirst","avoidEvening","avoidFriday","maxPerDay","maxTotal"].forEach(id=>$(id).addEventListener("input",renderAll));
+
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._timer); t._timer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+function renderAll(){ renderPrefChips(); renderCards(); renderPlans(); renderWeek(); renderAlert(); }
+renderAll();
+</script>
+</body>
+</html>
